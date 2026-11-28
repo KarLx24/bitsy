@@ -254,24 +254,55 @@ html.bitsy-mobile #bitsy-credit,html.bitsy-tall #bitsy-credit{white-space:normal
 html.bitsy-mobile #bitsy-hint,html.bitsy-tall #bitsy-hint{display:none}
 html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
 </style>
+<style id="bitsy-neutral">
+/* one fixed neutral interface: panels #141414, borders #2A2A2A, text #EDEDED, quiet text #A1A1A1, selected = light outline on #1F1F1F */
+.vp{color:#EDEDED!important}
+.vp .head .date,.vp .card .k,.vp .card .v small,.vp .foot .tm,.vp .lab span,.vp .nav div,.vp .nav div.sub{color:#A1A1A1!important}
+.vp .nav{border-left-color:#2A2A2A!important}
+.vp .nav div:hover,.vp .nav div.on{color:#EDEDED!important}
+.vp .nav div.on:before{background:#EDEDED!important}
+.vp .lang,.vp .pill{background:#141414!important;border-color:#2A2A2A!important;color:#EDEDED!important}
+.vp .pill:hover{background:#1F1F1F!important}
+.vp .pill.on{background:#1F1F1F!important;border-color:#EDEDED!important;color:#EDEDED!important}
+.vp .card{background:#141414!important;border-color:#2A2A2A!important}
+.vp .card .v{color:#EDEDED!important}
+.vp .bar,.vp .foot .track{background:#2A2A2A!important}
+.vp .lab{background:#141414!important;border-color:#2A2A2A!important}
+.vp .lab b{color:#EDEDED!important}
+#bitsy-dock,#bitsy-hint,#bitsy-note,#cube-cap.busy{background:#141414!important;border-color:#2A2A2A!important;color:#EDEDED!important}
+#bitsy-dock .lbl,#bitsy-credit,#cube-cap{color:#A1A1A1!important}
+#bitsy-credit b,#cube-cap b{color:#EDEDED!important}
+#bitsy-dock button{background:#141414;border-color:#2A2A2A;color:#EDEDED}
+#bitsy-dock button:hover{background:#1F1F1F}
+#bitsy-dock button[aria-pressed="true"]{background:#1F1F1F;border-color:#EDEDED;box-shadow:inset 0 0 0 1px #EDEDED;color:#EDEDED}
+#bitsy-dock button:focus-visible{outline:2px solid #EDEDED;outline-offset:2px}
+#bitsy-dock .sep{background:#2A2A2A}
+#cube-cap .spin{border-color:#2A2A2A;border-top-color:#EDEDED}
+.vp .logo i{background:#EDEDED!important;color:#141414!important;border-color:#141414!important}
+.vp .logo i:after{border-color:#141414 transparent #141414 #141414!important}
+.vp .pill i{border-color:#A1A1A1!important}
+.vp .pill i:before,.vp .pill i:after{border-left-color:#A1A1A1!important}
+.vp svg.cur path{fill:#141414!important}
+.vp svg.lines{filter:grayscale(1)}
+</style>
 <script>
 /* Bitsy controls: forms that swap in place, live colour lines (the chameleon sweep), playback speed, clickable sections. */
 (function(){
+  /* natural colour lines (Karl, 2026-11-28): Nordic Lake kept as it was, the rest replaced. The stage below is shared and neutral. */
   var LINES = {
-    mint:     {name:'Mint',     shell:'#f4f2ee', accent:'#17b865', hue:.405, sat:.85, ui:'#34c77b', rgb:'52,199,123',
-               stage:{top:'#3a3f45',mid:'#33383d',low:'#2b2f34',shadow:'#141618'}},
-    ember:    {name:'Ember',    shell:'#f4f2ee', accent:'#c4602c', hue:.058, sat:.72, ui:'#d9834f', rgb:'217,131,79',
-               stage:{top:'#3e3a37',mid:'#36322f',low:'#2e2a28',shadow:'#171412'}},
     nordic:   {name:'Nordic Lake', shell:'#e8f1f6', accent:'#2f5d74', hue:.555, sat:.5, ui:'#8db4c9', rgb:'141,180,201',
-               stage:{top:'#36404a',mid:'#2f3841',low:'#283038',shadow:'#11171c'}, hi:{graphite:'#1e293b',black:'#0f172a',steel:'#c3d3dd'}},
-    patina:   {name:'Petrol Patina', shell:'#e7e5d5', accent:'#41696a', hue:.49, sat:.42, ui:'#8fb0a6', rgb:'143,176,166',
-               stage:{top:'#384140',mid:'#313938',low:'#2a3130',shadow:'#121817'}, hi:{graphite:'#234044',black:'#101f22',steel:'#b5c3b2'}},
-    stealth:  {name:'Stealth', shell:'#1c1d20', accent:'#d7efff', hue:.57, sat:.55, ui:'#a9cfe6', rgb:'169,207,230',
-               stage:{top:'#40444a',mid:'#383c42',low:'#303339',shadow:'#141518'}, hi:{graphite:'#0f1012',black:'#050505',steel:'#9aa3ab'}},
-    mulberry: {name:'Mulberry', shell:'#efeaee', accent:'#6b3a5a', hue:.9, sat:.48, ui:'#b88aa8', rgb:'184,138,168',
-               stage:{top:'#3d3740',mid:'#352f38',low:'#2d2830',shadow:'#161216'}, hi:{graphite:'#3a2a35',black:'#1c1018',steel:'#cfc4cb'}}
+               hi:{graphite:'#1e293b',black:'#0f172a',steel:'#c3d3dd'}},
+    pine:     {name:'Deep Pine',   shell:'#e6eae4', accent:'#2f4a3c', hue:.414, sat:.14, ui:'#7a857d', rgb:'122,133,125'},
+    dune:     {name:'Desert Dune', shell:'#f1e9da', accent:'#a9743f', hue:.083, sat:.52, ui:'#d9b88c', rgb:'217,184,140'},
+    canyon:   {name:'Red Canyon',  shell:'#f2e6df', accent:'#9c4a32', hue:.038, sat:.58, ui:'#d49a84', rgb:'212,154,132'},
+    heather:  {name:'Heather Dusk', shell:'#ece8ef', accent:'#6a5a86', hue:.727, sat:.32, ui:'#b3a6cc', rgb:'179,166,204'},
+    basalt:   {name:'Basalt Night', shell:'#25282b', accent:'#b9c4cc', hue:.57, sat:.3, ui:'#8a9aa6', rgb:'138,154,166',
+               hi:{graphite:'#0f1012',black:'#050505',steel:'#9aa3ab'}}
   };
-  var ORDER = ['mint','ember','nordic','patina','stealth','mulberry'];
+  var ORDER = ['nordic','pine','dune','canyon','heather','basalt'];
+  /* a colour line changes the robot only (Karl, 2026-11-28): the stage and the interface stay neutral */
+  var STAGE = {top:'#3b3b3b', mid:'#333333', low:'#2b2b2b', shadow:'#141414'};
+  ORDER.forEach(function(k){ LINES[k].stage = STAGE; });
   var DEF = {graphite:'#2f3238', black:'#111214', steel:'#cdd1d6'};
   var OWN = {'overview':0, 'tail':8.4, 'drive hatch':11.0, 'teardown':16.1, 'release':20.5};
   function own(a, b, c){ var o = {}; for (var k in OWN) o[k] = OWN[k]; o[a] = 3.0; o[b] = 5.7; o[c] = 13.6; return o; }
@@ -308,7 +339,7 @@ html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
   hp.forEach(function(x){ if (ACTS[x]) form = x; else if (LINES[x]) id = x; });
   if (!ACTS[form]) form = 'wasp';   /* every visit opens on the Wasp unless the link names a form, e.g. #shark */
   if (!LINES[id]) { try { id = localStorage.getItem('bitsy-line') || ''; } catch(e) { id = ''; } }
-  if (!LINES[id]) id = 'ember';
+  if (!LINES[id]) id = 'nordic';   /* also where a saved line that no longer exists lands */
   var hair = false;   /* the Spider has no hair (Karl, 2026-11-28); the toggle below stays hidden */
   window.BITSY_FORM = form; window.BITSY_HAIR = hair;
   function lineObj(L){ return {hue:L.hue, sat:L.sat, accent:L.accent, stage:L.stage, ui:L.ui, hi:Object.assign({white:L.shell}, L.hi || {})}; }
@@ -320,7 +351,7 @@ html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
 
   /* the page's own interface ships in green: point it at variables so a colour line can change live */
   var R = document.documentElement.style;
-  function setVars(L){ R.setProperty('--ln', L.rgb); R.setProperty('--bitsy-ui', L.ui); R.setProperty('--bgc', L.stage.low); R.setProperty('--bgt', L.stage.top); R.setProperty('--bgm', L.stage.mid); }
+  function setVars(L){ R.setProperty('--ln', '237,237,237'); R.setProperty('--bitsy-ui', '#EDEDED'); R.setProperty('--bgc', STAGE.low); R.setProperty('--bgt', STAGE.top); R.setProperty('--bgm', STAGE.mid); }
   setVars(LINES[id]);
   var SWAP = [['22,179,100', 'var(--ln)'], ['#effbf4', 'rgba(var(--ln),.2)'], ['#0b7a43', '#f1f3f5']];
   function fix(node){
@@ -449,7 +480,7 @@ html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
     for (k in P) if (near(c, P[k])) return k;
     var q = {}; c.getHSL(q);
     var dh = Math.abs(q.h - L.hue); dh = Math.min(dh, 1 - dh);
-    return dh < 0.035 && q.s > 0.25 ? 'fam' : null;
+    return dh < 0.035 && q.s > Math.min(0.25, L.sat * 0.6) ? 'fam' : null;   /* a dull line (Deep Pine) keeps its shades recolourable */
   }
   function target(role, c, NL, OL){
     var t = c.clone();
@@ -609,10 +640,10 @@ html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
       function(){ if (lastState === 'closed') return wait(300); B.toCube(); return settled().then(function(){ return wait(500); }); },
       function(){ B.toForm('spider'); return settled().then(function(){ return wait(900); }); },
       function(){ nav('optics'); return wait(2200); },
-      function(){ return sweep(id === 'nordic' ? 'ember' : 'nordic'); },
+      function(){ return sweep(id === 'nordic' ? 'dune' : 'nordic'); },
       function(){ B.toForm('shark'); return settled().then(function(){ return wait(800); }); },
       function(){ nav('jaw'); return wait(2200); },
-      function(){ return sweep(id === 'patina' ? 'mint' : 'patina'); },
+      function(){ return sweep(id === 'pine' ? 'canyon' : 'pine'); },
       function(){ B.toForm('scorpion'); return settled().then(function(){ return wait(800); }); },
       function(){ nav('tail'); return wait(2400); },
       function(){ B.toCube(); return settled().then(function(){ return wait(1000); }); }
