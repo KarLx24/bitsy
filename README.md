@@ -7,7 +7,7 @@ An interactive 3D robot companion that starts as an armoured cube and transforms
 What you can do on the page:
 - pick a form and watch Bitsy take itself apart and rebuild as the new one
 - click the sections on the left to see each part open up
-- pick one of eight colours (Arctic, Ember, Jade, Orchid, Crimson, Cobalt, Sunbeam, Stealth) and watch it sweep across the robot
+- pick one of five colours (Arctic, Ember, Jade, Cobalt, Stealth) and watch it sweep across the robot
 - press **+ Custom** to choose your own body and accent colour, save up to six of them, and share one by copying the link
 - drag to rotate, scroll or pinch to zoom, double-click to reset
 
