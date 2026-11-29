@@ -278,6 +278,18 @@ html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
 #bitsy-dock button:focus-visible{outline:2px solid #EDEDED;outline-offset:2px}
 #bitsy-dock .sep{background:#2A2A2A}
 #cube-cap .spin{border-color:#2A2A2A;border-top-color:#EDEDED}
+#bitsy-dock .chips{display:contents}
+#bitsy-custom{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:100%;padding:8px 10px;border-radius:14px;background:#141414;border:1px solid #2A2A2A;box-shadow:0 6px 18px rgba(0,0,0,.3);font:600 12px/1 Inter,system-ui,sans-serif;color:#EDEDED}
+#bitsy-custom[hidden],#bitsy-custom [hidden]{display:none!important}
+#bitsy-custom label{display:flex;align-items:center;gap:6px;color:#A1A1A1;cursor:pointer}
+#bitsy-custom input[type=color]{-webkit-appearance:none;appearance:none;width:30px;height:30px;padding:0;border:1px solid #2A2A2A;border-radius:50%;background:none;cursor:pointer;overflow:hidden}
+#bitsy-custom input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+#bitsy-custom input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+#bitsy-custom input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
+#bitsy-custom button{font:inherit;color:inherit;padding:7px 12px;border-radius:999px;border:1px solid #2A2A2A;background:#141414;cursor:pointer}
+#bitsy-custom button:hover{background:#1F1F1F}
+#bitsy-custom button:focus-visible,#bitsy-custom input:focus-visible{outline:2px solid #EDEDED;outline-offset:2px}
+html.bitsy-demo #bitsy-custom{display:none!important}
 .vp .logo i{background:#EDEDED!important;color:#141414!important;border-color:#141414!important}
 .vp .logo i:after{border-color:#141414 transparent #141414 #141414!important}
 .vp .pill i{border-color:#A1A1A1!important}
@@ -288,22 +300,66 @@ html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
 <script>
 /* Bitsy controls: forms that swap in place, live colour lines (the chameleon sweep), playback speed, clickable sections. */
 (function(){
-  /* natural colour lines (Karl, 2026-11-28): Nordic Lake kept as it was, the rest replaced. The stage below is shared and neutral. */
-  var LINES = {
-    nordic:   {name:'Nordic Lake', shell:'#e8f1f6', accent:'#2f5d74', hue:.555, sat:.5, ui:'#8db4c9', rgb:'141,180,201',
-               hi:{graphite:'#1e293b',black:'#0f172a',steel:'#c3d3dd'}},
-    pine:     {name:'Deep Pine',   shell:'#e6eae4', accent:'#2f4a3c', hue:.414, sat:.14, ui:'#7a857d', rgb:'122,133,125'},
-    dune:     {name:'Desert Dune', shell:'#f1e9da', accent:'#a9743f', hue:.083, sat:.52, ui:'#d9b88c', rgb:'217,184,140'},
-    canyon:   {name:'Red Canyon',  shell:'#f2e6df', accent:'#9c4a32', hue:.038, sat:.58, ui:'#d49a84', rgb:'212,154,132'},
-    heather:  {name:'Heather Dusk', shell:'#ece8ef', accent:'#6a5a86', hue:.727, sat:.32, ui:'#b3a6cc', rgb:'179,166,204'},
-    basalt:   {name:'Basalt Night', shell:'#25282b', accent:'#b9c4cc', hue:.57, sat:.3, ui:'#8a9aa6', rgb:'138,154,166',
-               hi:{graphite:'#0f1012',black:'#050505',steel:'#9aa3ab'}}
-  };
-  var ORDER = ['nordic','pine','dune','canyon','heather','basalt'];
-  /* a colour line changes the robot only (Karl, 2026-11-28): the stage and the interface stay neutral */
+  /* colour set (Karl, 2026-11-28): eight fixed colours replace the earlier lines, and visitors can add their own (see "custom colours").
+     A line is a body colour and an accent; the glow hue is worked out from them. The stage is shared and neutral. */
   var STAGE = {top:'#3b3b3b', mid:'#333333', low:'#2b2b2b', shadow:'#141414'};
-  ORDER.forEach(function(k){ LINES[k].stage = STAGE; });
   var DEF = {graphite:'#2f3238', black:'#111214', steel:'#cdd1d6'};
+  var DARK = {graphite:'#0f1012', black:'#050505', steel:'#9aa3ab'};
+  function rgbOf(h){ h = h.replace('#', ''); return [0, 2, 4].map(function(i){ return parseInt(h.substr(i, 2), 16); }); }
+  function hexOf(c){ return '#' + c.map(function(v){ v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
+  function hslOf(hex){
+    var c = rgbOf(hex), r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn, h = 0, s = 0;
+    if (d) { s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+    return {h:h, s:s, l:l};
+  }
+  function hslHex(h, s, l){
+    function f(n){ var k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); }
+    return hexOf([f(0), f(8), f(4)]);
+  }
+  function gap(a, b){ var x = rgbOf(a), y = rgbOf(b); return Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]); }
+  /* the sweep tells parts apart by their colour, so a picked colour is nudged off any other part's colour */
+  function apart(c, others){
+    for (var n = 0; n < 8; n++) {
+      if (!others.some(function(o){ return gap(c, o) <= 14; })) break;
+      var v = rgbOf(c), up = v[0] + v[1] + v[2] < 600 ? 12 : -12;
+      c = hexOf(v.map(function(x){ return x + up; }));
+    }
+    return c;
+  }
+  function make(name, shell, accent, o){
+    o = o || {};
+    var sh = hslOf(shell), hi = o.hi || (sh.l < 0.2 ? DARK : null), fixed = hi || DEF;
+    shell = apart(shell, [fixed.graphite, fixed.black, fixed.steel]);
+    accent = apart(accent, [shell, fixed.graphite, fixed.black, fixed.steel]);
+    var a = hslOf(accent), g = o.glow ? hslOf(o.glow) : a;
+    /* a grey, near-black or near-white accent cannot carry the glow: take it from the body, or fall back to a cool grey */
+    if (!o.glow && (a.s < 0.12 || a.l < 0.14 || a.l > 0.9)) g = (sh.s >= 0.2 && sh.l > 0.14 && sh.l < 0.9) ? sh : {h:0.57, s:0.3, l:0.6};
+    var sat = Math.max(0.12, Math.min(0.85, g.s)), ui = hslHex(g.h, Math.min(sat, 0.62), 0.68);
+    var L = {name:name, shell:shell, accent:accent, hue:g.h, sat:sat, ui:ui, rgb:rgbOf(ui).join(','), stage:STAGE};
+    if (hi) L.hi = hi;
+    return L;
+  }
+  var LINES = {
+    arctic:  make('Arctic',  '#f2f4f5', '#1f9bd1'),
+    ember:   make('Ember',   '#f4f2ee', '#e2622a'),
+    jade:    make('Jade',    '#eef3ee', '#1e9e6a'),
+    orchid:  make('Orchid',  '#efeaf3', '#7b4bc4'),
+    crimson: make('Crimson', '#b3202a', '#f3e9dc', {glow:'#ff6a4a'}),
+    cobalt:  make('Cobalt',  '#1f4fa8', '#f5c542'),
+    sunbeam: make('Sunbeam', '#f2c230', '#3a3d44'),
+    stealth: make('Stealth', '#1c1d20', '#d7efff')
+  };
+  var ORDER = ['arctic','ember','jade','orchid','crimson','cobalt','sunbeam','stealth'];
+  /* custom colours: a custom line's id carries its two colours (x-<body>-<accent>), so a link or a saved choice rebuilds it */
+  var XID = /^x-([0-9a-f]{6})-([0-9a-f]{6})$/, MAXC = 6, saved = [];
+  function line(k){
+    if (LINES[k]) return LINES[k];
+    var m = XID.exec(k || ''); if (!m) return null;
+    return (LINES[k] = make('Custom', '#' + m[1], '#' + m[2]));
+  }
+  try { saved = (JSON.parse(localStorage.getItem('bitsy-custom') || '[]') || []).filter(function(k){ return typeof k === 'string' && XID.test(k); }).slice(0, MAXC); } catch(e) { saved = []; }
+  saved.forEach(line);
+  function keep(){ try { localStorage.setItem('bitsy-custom', JSON.stringify(saved)); } catch(e) {} }
   var OWN = {'overview':0, 'tail':8.4, 'drive hatch':11.0, 'teardown':16.1, 'release':20.5};
   function own(a, b, c){ var o = {}; for (var k in OWN) o[k] = OWN[k]; o[a] = 3.0; o[b] = 5.7; o[c] = 13.6; return o; }
   var ACTS = {spider:{'overview':0, 'optics':3.2, 'front leg':5.8, 'abdomen':8.4, 'head':11, 'teardown':13.6, 'release':18.4, 'jump':21.4},
@@ -336,10 +392,10 @@ html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
   place(); window.addEventListener('resize', place); window.addEventListener('orientationchange', place);
 
   var hp = (location.hash || '').slice(1).split('.'), form = '', id = '';
-  hp.forEach(function(x){ if (ACTS[x]) form = x; else if (LINES[x]) id = x; });
+  hp.forEach(function(x){ if (ACTS[x]) form = x; else if (line(x)) id = x; });
   if (!ACTS[form]) form = 'wasp';   /* every visit opens on the Wasp unless the link names a form, e.g. #shark */
-  if (!LINES[id]) { try { id = localStorage.getItem('bitsy-line') || ''; } catch(e) { id = ''; } }
-  if (!LINES[id]) id = 'nordic';   /* also where a saved line that no longer exists lands */
+  if (!line(id)) { try { id = localStorage.getItem('bitsy-line') || ''; } catch(e) { id = ''; } }
+  if (!line(id)) id = 'arctic';   /* also where a saved line that no longer exists lands */
   var hair = false;   /* the Spider has no hair (Karl, 2026-11-28); the toggle below stays hidden */
   window.BITSY_FORM = form; window.BITSY_HAIR = hair;
   function lineObj(L){ return {hue:L.hue, sat:L.sat, accent:L.accent, stage:L.stage, ui:L.ui, hi:Object.assign({white:L.shell}, L.hi || {})}; }
@@ -513,7 +569,7 @@ html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
     if (!p) return false;
     return Math.hypot((e.clientX - v.bx) / v.s - p[0], (e.clientY - v.by) / v.s - (p[1] - 20)) < 250 * zoom;
   }
-  function free(e){ var t = e.target; return !(t.closest && t.closest('#bitsy-dock, #bitsy-credit, .vp .nav div, .vp .pill, a, button')); }
+  function free(e){ var t = e.target; return !(t.closest && t.closest('#bitsy-dock, #bitsy-custom, #bitsy-credit, .vp .nav div, .vp .pill, a, button')); }
   function hov(v){
     CH.hovTo = v;
     if (CH.hovRun) return; CH.hovRun = true;
@@ -539,7 +595,7 @@ html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
     st.frame = function(c, o){ var c2 = {}; for (var k in c) c2[k] = c[k]; c2.d = c.d / zoom; c2.az = c.az + orbit.az; c2.el = Math.max(-1.25, Math.min(1.45, c.el + orbit.el)); return f.call(st, c2, o); };
   }
   wadd('wheel', function(e){
-    if (e.target.closest && e.target.closest('#bitsy-dock')) return;
+    if (e.target.closest && e.target.closest('#bitsy-dock, #bitsy-custom')) return;
     e.preventDefault(); setZoom(zoom * Math.exp(-e.deltaY * 0.0012)); used();
   }, {passive:false});
   var pinch = 0;
@@ -565,7 +621,7 @@ html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
     });
   }
   function recolor(k, sweep){
-    if (CH.busy || k === id || !LINES[k]) return;
+    if (CH.busy || k === id || !line(k)) return;
     if (!CH.mats.size || (quick && sweep !== true)) { instant(k); return; }
     var NL = LINES[k], OL = LINES[id];
     CH.busy = true;
@@ -586,6 +642,7 @@ html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
       CH.mats.forEach(function(r){ r.m.color.copy(r.to); if (r.m.emissive) r.m.emissive.copy(r.eto); });
       CH.on.value = 0; CH.F.value = -1e3;
       commit(k); CH.busy = false;
+      if (CH.after) { var af = CH.after; CH.after = null; af(); }
     })();
   }
   function commit(k){
@@ -598,6 +655,12 @@ html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
     CH.mats.forEach(function(r){ r.m.color.copy(target(r.role, r.m.color, NL, OL)); if (r.m.emissive) r.m.emissive.copy(target(r.erole, r.m.emissive, NL, OL)); });
     CH.bg.forEach(function(u){ [['uTop','top'],['uMid','mid'],['uLow','low'],['uTint','shadow']].forEach(function(p){ if (u[p[0]]) u[p[0]].value.set(NL.stage[p[1]]); }); });
     commit(k);
+  }
+  /* live preview while a colour is being picked: no sweep, and a pick made during a sweep lands when it ends */
+  function live(k){
+    if (!line(k)) return;
+    if (CH.busy) { CH.after = function(){ live(k); }; return; }
+    if (k !== id) instant(k);
   }
 
   var lastState = 'open', marks = 0, demoOn = false;
@@ -640,10 +703,10 @@ html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
       function(){ if (lastState === 'closed') return wait(300); B.toCube(); return settled().then(function(){ return wait(500); }); },
       function(){ B.toForm('spider'); return settled().then(function(){ return wait(900); }); },
       function(){ nav('optics'); return wait(2200); },
-      function(){ return sweep(id === 'nordic' ? 'dune' : 'nordic'); },
+      function(){ return sweep(id === 'arctic' ? 'ember' : 'arctic'); },
       function(){ B.toForm('shark'); return settled().then(function(){ return wait(800); }); },
       function(){ nav('jaw'); return wait(2200); },
-      function(){ return sweep(id === 'pine' ? 'canyon' : 'pine'); },
+      function(){ return sweep(id === 'jade' ? 'cobalt' : 'jade'); },
       function(){ B.toForm('scorpion'); return settled().then(function(){ return wait(800); }); },
       function(){ nav('tail'); return wait(2400); },
       function(){ B.toCube(); return settled().then(function(){ return wait(1000); }); }
@@ -655,13 +718,62 @@ html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
   }
 
   /* dock: forms, colour lines, hair (spider only), speed */
-  var dockEl = null;
+  var dockEl = null, panel = null, chips = null, pick = {};
+  function swatch(c){ return '<span class="sw" style="background:linear-gradient(135deg,' + c.shell + ' 0 52%,' + c.accent + ' 52%)"></span>'; }
+  function chip(k, label){
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'line-' + k; b.setAttribute('data-line', k);
+    b.innerHTML = swatch(LINES[k]) + label;
+    b.addEventListener('click', function(){ recolor(k); });
+    return b;
+  }
+  function drawSaved(){
+    if (!chips) return;
+    chips.innerHTML = '';
+    saved.forEach(function(k, i){ var b = chip(k, 'Custom ' + (i + 1)); b.title = 'Your colour: body ' + LINES[k].shell + ', accent ' + LINES[k].accent; chips.appendChild(b); });
+  }
+  function xid(){ return 'x-' + pick.body.value.slice(1).toLowerCase() + '-' + pick.accent.value.slice(1).toLowerCase(); }
+  function panelState(){
+    var on = saved.indexOf(id) > -1, isX = XID.test(id);
+    pick.save.hidden = on || !isX; pick.drop.hidden = !on;
+    pick.save.textContent = saved.length >= MAXC ? 'Save (replaces Custom 1)' : 'Save colour';
+    pick.body.value = LINES[id].shell; pick.accent.value = LINES[id].accent;
+  }
+  function openPanel(b){
+    panel.hidden = !b;
+    dockEl.querySelector('#line-custom').setAttribute('aria-expanded', String(!!b));
+    dockState();
+  }
+  function buildPanel(){
+    var p = document.createElement('div'); p.id = 'bitsy-custom'; p.hidden = true; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Custom colour');
+    function field(key, txt){
+      var l = document.createElement('label'), i = document.createElement('input'); i.type = 'color';
+      l.appendChild(i); l.appendChild(document.createTextNode(txt)); p.appendChild(l); pick[key] = i;
+      var due = false;
+      i.addEventListener('input', function(){ if (due) return; due = true; raf(function(){ due = false; live(xid()); }); });
+    }
+    function act(key, txt, fn){ var b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.addEventListener('click', fn); p.appendChild(b); pick[key] = b; }
+    field('body', 'Body'); field('accent', 'Accent');
+    act('save', 'Save colour', function(){
+      if (!XID.test(id) || saved.indexOf(id) > -1) return;
+      if (saved.length >= MAXC) saved.shift();
+      saved.push(id); keep(); drawSaved(); dockState();
+    });
+    act('drop', 'Remove', function(){
+      var i = saved.indexOf(id); if (i < 0) return;
+      saved.splice(i, 1); keep(); drawSaved(); dockState();
+    });
+    act('done', 'Done', function(){ openPanel(false); });
+    return p;
+  }
   function dockState(s){
     if (s) lastState = s;
     if (!dockEl) return;
     dockEl.querySelector('#form-cube').setAttribute('aria-pressed', String(lastState === 'closed'));
     FORMS.forEach(function(f){ dockEl.querySelector('#form-' + f).setAttribute('aria-pressed', String(f === form && lastState !== 'closed')); });
-    ORDER.forEach(function(k){ dockEl.querySelector('#line-' + k).setAttribute('aria-pressed', String(k === id)); });
+    [].forEach.call(dockEl.querySelectorAll('[data-line]'), function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-line') === id)); });
+    var cb = dockEl.querySelector('#line-custom'), isX = XID.test(id) && saved.indexOf(id) < 0;
+    if (cb) cb.setAttribute('aria-pressed', String(isX || (panel && !panel.hidden)));
+    if (panel && !panel.hidden) panelState();
     var hb = dockEl.querySelector('#bitsy-hair'), hs = dockEl.querySelector('#hair-sep');
     hb.hidden = hs.hidden = true;
     hb.textContent = hair ? 'Hair on' : 'Hair off'; hb.setAttribute('aria-pressed', String(hair));
@@ -675,11 +787,11 @@ html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
     FORMS.forEach(function(f){ btn('form-' + f, NAMES[f], function(){ if (B.toForm) B.toForm(f); }); });
     el('span', 'sep');
     el('span', 'lbl', 'Color line');
-    ORDER.forEach(function(k){
-      var c = LINES[k], b = btn('line-' + k, '', function(){ recolor(k); });
-      b.className = '';
-      b.innerHTML = '<span class="sw" style="background:linear-gradient(135deg,' + c.shell + ' 0 52%,' + c.accent + ' 52%)"></span>' + c.name;
-    });
+    ORDER.forEach(function(k){ d.appendChild(chip(k, LINES[k].name)); });
+    chips = el('span', 'chips'); drawSaved();
+    var cu = btn('line-custom', '+ Custom', function(){ openPanel(panel.hidden); });
+    cu.title = 'Pick your own body and accent colour'; cu.setAttribute('aria-expanded', 'false');
+    panel = buildPanel();
     el('span', 'sep').id = 'hair-sep';
     btn('bitsy-hair', 'Hair on', function(){ hair = !hair; window.BITSY_HAIR = hair; remember(); dockState(); if (B.toForm) B.toForm('spider', true); });
     el('span', 'sep');
@@ -691,7 +803,7 @@ html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
     var cr = document.createElement('div'); cr.id = 'bitsy-credit'; cr.innerHTML = '<b>Bitsy BT-8 · concept and direction by Karl Salvador</b> · built with Claude · Spider, Wasp, Piranha models + film engine: <a href="https://github.com/Nyxera0x/cutaway">cutaway</a> (open source, MIT)';
     hint = document.createElement('div'); hint.id = 'bitsy-hint'; hint.textContent = 'Drag to rotate · scroll or pinch to zoom · double-click to reset'; document.body.appendChild(hint);
     setTimeout(used, 14000);
-    var bottom = document.createElement('div'); bottom.id = 'bitsy-bottom'; bottom.appendChild(d); bottom.appendChild(cr);
+    var bottom = document.createElement('div'); bottom.id = 'bitsy-bottom'; bottom.appendChild(panel); bottom.appendChild(d); bottom.appendChild(cr);
     document.body.appendChild(cover); document.body.appendChild(cap); document.body.appendChild(bottom);
     dockEl = d; dockState(quick ? 'open' : 'open');
   }
