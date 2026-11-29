@@ -9,7 +9,8 @@ What you can do on the page:
 - click the sections on the left to see each part open up
 - pick one of five colours (Arctic, Ember, Jade, Cobalt, Stealth) and watch it sweep across the robot
 - press **+ Custom** to choose your own body and accent colour, save up to six of them, and share one by copying the link
-- drag to rotate, scroll or pinch to zoom, double-click to reset
+- the camera follows Bitsy when it flies, swims or crawls off
+- drag to take the camera and look from any angle (it stays there), scroll or pinch to zoom, double-click to hand the camera back to the film
 
 ## Credits
 - Concept and creative direction: **Karl Salvador**. Built with Claude.
