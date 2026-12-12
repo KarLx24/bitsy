@@ -253,6 +253,20 @@ html.bitsy-mobile #bitsy-dock::-webkit-scrollbar,html.bitsy-tall #bitsy-dock::-w
 html.bitsy-mobile #bitsy-credit,html.bitsy-tall #bitsy-credit{white-space:normal;font-size:9px;line-height:1.35}
 html.bitsy-mobile #bitsy-hint,html.bitsy-tall #bitsy-hint{display:none}
 html.bitsy-mobile #bitsy-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
+/* phones held upright (Karl, 2026-12-12: "make it mobile friendly"): the tall view shows the middle 760 of the 1600-wide stage,
+   so the logo, the live-sim chip, the part buttons and the timeline move inside that window and the part buttons wrap */
+html.bitsy-tall .vp .logo{left:440px!important;top:24px!important}
+html.bitsy-tall .vp .lang{right:440px!important;top:22px!important}
+html.bitsy-tall .vp .head{top:76px!important}
+html.bitsy-tall .vp .pills{left:430px!important;right:430px!important;top:206px!important;flex-wrap:wrap!important;row-gap:10px!important}
+html.bitsy-tall .vp .pill{height:40px!important;font-size:15px!important}
+html.bitsy-tall .vp .foot{left:440px!important;right:440px!important}
+html.bitsy-tall .vp .foot .tm{display:none!important}
+/* phones held sideways: a slimmer control bar and a one-line credit, so the robot keeps the screen */
+@media (max-height:500px){html.bitsy-mobile #bitsy-dock{padding:4px 6px;gap:4px;font-size:11px;border-radius:12px}
+  html.bitsy-mobile #bitsy-dock button{padding:3px 8px 3px 3px}html.bitsy-mobile #bitsy-dock .sw{width:13px;height:13px}
+  html.bitsy-mobile #bitsy-credit{font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  html.bitsy-mobile #bitsy-bottom{gap:2px;bottom:max(3px,env(safe-area-inset-bottom))}}
 </style>
 <style id="bitsy-neutral">
 /* one fixed neutral interface: panels #141414, borders #2A2A2A, text #EDEDED, quiet text #A1A1A1, selected = light outline on #1F1F1F */
@@ -379,7 +393,7 @@ html.bitsy-demo #bitsy-custom{display:none!important}
     var w = innerWidth, h = innerHeight, s;
     if (w / h < 0.8) { s = w / 760; return {s:s, bx:w / 2 - 800 * s, by:Math.max(0, (h * 0.84 - 900 * s) / 2), tall:true}; }
     s = Math.min(w / 1600, h / 900);
-    return {s:s, bx:0, by:0, tall:false};
+    return {s:s, bx:Math.max(0, (w - 1600 * s) / 2), by:0, tall:false};   /* a short wide screen: the stage sits in the middle, not hard left */
   }
   function place(){
     var v = view(), st = document.documentElement.style;
